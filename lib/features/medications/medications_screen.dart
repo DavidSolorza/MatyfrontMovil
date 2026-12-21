@@ -12,6 +12,7 @@ class MedicationsScreen extends StatefulWidget {
 class _MedicationsScreenState extends State<MedicationsScreen> {
   List<Map<String, dynamic>> _meds = [];
   bool _loading = true;
+  String? _error;
 
   @override
   void initState() {
@@ -20,24 +21,35 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
   }
 
   Future<void> _load() async {
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       final res = await widget.dioClient.dio.get<Map<String, dynamic>>('/medications');
       _meds = (res.data?['data'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
+    } catch (_) {
+      _error = 'No se pudo conectar con el servidor.';
     } finally {
       if (mounted) setState(() => _loading = false);
     }
   }
 
   Future<void> _markTaken(String medId) async {
-    await widget.dioClient.dio.post('/dose-logs', data: {
-      'medicationId': medId,
-      'quantityTaken': 1,
-      'status': 'TAKEN',
-    });
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Toma registrada')));
-      _load();
+    try {
+      await widget.dioClient.dio.post('/dose-logs', data: {
+        'medicationId': medId,
+        'quantityTaken': 1,
+        'status': 'TAKEN',
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Toma registrada')));
+        _load();
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Error al registrar toma')));
+      }
     }
   }
 
@@ -50,6 +62,18 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_error != null) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(_error!, style: const TextStyle(color: Color(0xFF475569))),
+            const SizedBox(height: 12),
+            FilledButton(onPressed: _load, child: const Text('Reintentar')),
+          ],
+        ),
+      );
+    }
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView.builder(

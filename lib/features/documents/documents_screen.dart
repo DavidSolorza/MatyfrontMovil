@@ -14,6 +14,7 @@ class DocumentsScreen extends StatefulWidget {
 class _DocumentsScreenState extends State<DocumentsScreen> {
   List<Map<String, dynamic>> _docs = [];
   bool _loading = true;
+  String? _error;
 
   @override
   void initState() {
@@ -22,33 +23,56 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
   }
 
   Future<void> _load() async {
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       final res = await widget.dioClient.dio.get<Map<String, dynamic>>('/documents');
       _docs = (res.data?['data'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
+    } catch (_) {
+      _error = 'No se pudo conectar con el servidor.';
     } finally {
       if (mounted) setState(() => _loading = false);
     }
   }
 
   Future<void> _openPng(String id, String title) async {
-    final res = await widget.dioClient.dio.get<List<int>>(
-      '/documents/$id/file',
-      options: Options(responseType: ResponseType.bytes),
-    );
-    final bytes = Uint8List.fromList(res.data ?? []);
-    if (!mounted) return;
-    Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => Scaffold(
-        appBar: AppBar(title: Text(title)),
-        body: Center(child: InteractiveViewer(minScale: 0.5, maxScale: 4, child: Image.memory(bytes))),
-      ),
-    ));
+    try {
+      final res = await widget.dioClient.dio.get<List<int>>(
+        '/documents/$id/file',
+        options: Options(responseType: ResponseType.bytes),
+      );
+      final bytes = Uint8List.fromList(res.data ?? []);
+      if (!mounted) return;
+      Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: Text(title)),
+          body: Center(child: InteractiveViewer(minScale: 0.5, maxScale: 4, child: Image.memory(bytes))),
+        ),
+      ));
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se pudo cargar la imagen PNG')));
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_error != null) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(_error!, style: const TextStyle(color: Color(0xFF475569))),
+            const SizedBox(height: 12),
+            FilledButton(onPressed: _load, child: const Text('Reintentar')),
+          ],
+        ),
+      );
+    }
     return ListView.builder(
       padding: const EdgeInsets.all(16),
       itemCount: _docs.length,
