@@ -99,9 +99,9 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
           child: Row(children: const [
             ('TODOS', 'Todos'),
-            ('ROJO', 'Rojo (≤3d)'),
-            ('AMARILLO', 'Amarillo (4-7d)'),
-            ('VERDE', 'Verde (+7d)'),
+            ('ROJO', 'Faltante (≤3d)'),
+            ('AMARILLO', 'Por acabarse (4-7d)'),
+            ('VERDE', 'Suficiente (+7d)'),
           ].map((f) => Padding(
             padding: const EdgeInsets.only(right: 8),
             child: ChoiceChip(label: Text(f.$2), selected: _filter == f.$1, onSelected: (_) => setState(() => _filter = f.$1)),

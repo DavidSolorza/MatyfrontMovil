@@ -116,8 +116,8 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
                 title: Text(apt['title'] as String, style: const TextStyle(fontWeight: FontWeight.w600)),
                 subtitle: Text('${apt['type']} • ${apt['scheduledAt']}'),
                 trailing: pending
-                    ? TextButton(onPressed: () => _markDone(apt['id'] as String), child: const Text('Realizada'))
-                    : Chip(label: Text(apt['status'] as String)),
+                    ? TextButton(onPressed: () => _markDone(apt['id'] as String), child: const Text('Completar'))
+                    : Chip(label: Text(apt['status'] == 'DONE' ? 'Completada' : 'Cancelada')),
               ),
             );
           },
