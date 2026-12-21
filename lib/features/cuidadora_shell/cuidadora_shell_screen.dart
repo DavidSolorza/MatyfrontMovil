@@ -18,17 +18,22 @@ class CuidadoraShellScreen extends StatefulWidget {
 
 class _CuidadoraShellScreenState extends State<CuidadoraShellScreen> {
   int _index = 0;
+  late final List<Widget> _screens;
 
   @override
-  Widget build(BuildContext context) {
-    final screens = [
+  void initState() {
+    super.initState();
+    _screens = [
       MedicationsScreen(dioClient: widget.dioClient),
       DocumentsScreen(dioClient: widget.dioClient),
       AppointmentsScreen(dioClient: widget.dioClient),
       DailyRemindersScreen(dioClient: widget.dioClient),
       NotesScreen(dioClient: widget.dioClient),
     ];
+  }
 
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('monitoreoMaty — Cuidadora'),
@@ -39,7 +44,7 @@ class _CuidadoraShellScreenState extends State<CuidadoraShellScreen> {
           ),
         ],
       ),
-      body: screens[_index],
+      body: IndexedStack(index: _index, children: _screens),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),

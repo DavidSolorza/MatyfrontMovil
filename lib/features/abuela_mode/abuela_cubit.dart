@@ -10,7 +10,9 @@ class AbuelaCubit extends Cubit<AbuelaSyncState> {
   AbuelaCubit(this._dioClient, this._notifications) : super(const AbuelaSyncState(loading: true));
 
   Future<void> syncAndScheduleAlarms() async {
-    emit(const AbuelaSyncState(loading: true));
+    if (state.reminders.isEmpty) {
+      emit(const AbuelaSyncState(loading: true));
+    }
     try {
       final response = await _dioClient.dio.get<Map<String, dynamic>>('/sync/abuela');
       final data = response.data?['data'] as Map<String, dynamic>? ?? {};
