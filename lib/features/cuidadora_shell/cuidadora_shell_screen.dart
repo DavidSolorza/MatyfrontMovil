@@ -31,7 +31,7 @@ class _CuidadoraShellScreenState extends State<CuidadoraShellScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('MonitoreoMaty — Cuidadora'),
+        title: const Text('monitoreoMaty — Cuidadora'),
         actions: [
           TextButton(
             onPressed: () => context.read<RoleCubit>().resetRole(),
