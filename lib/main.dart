@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:workmanager/workmanager.dart';
 import 'core/network/dio_client.dart';
 import 'core/notifications/local_notifications_service.dart';
+import 'core/notifications/notification_action_handler.dart';
 import 'core/storage/role_storage.dart';
 import 'core/theme/app_themes.dart';
 import 'features/abuela_mode/abuela_cubit.dart';
@@ -64,7 +65,8 @@ class MonitoreoMatyApp extends StatelessWidget {
       child: BlocBuilder<RoleCubit, AppRole?>(
         builder: (context, role) {
           return MaterialApp(
-            title: 'MonitoreoMaty',
+            navigatorKey: appNavigatorKey,
+            title: 'monitoreoMaty',
             debugShowCheckedModeBanner: false,
             theme: role == AppRole.abuela ? AppThemes.themeAbuela : AppThemes.themeCuidadora,
             home: switch (role) {

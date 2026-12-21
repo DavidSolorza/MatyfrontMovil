@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tz;
@@ -24,6 +25,11 @@ class LocalNotificationsService {
     final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     await android?.requestNotificationsPermission();
     await android?.requestExactAlarmsPermission();
+    final launch = await _plugin.getNotificationAppLaunchDetails();
+    final payload = launch?.notificationResponse?.payload;
+    if ((launch?.didNotificationLaunchApp ?? false) && payload != null) {
+      Future.delayed(const Duration(milliseconds: 500), () => openAlarmScreenFromPayload(payload));
+    }
     _initialized = true;
   }
 
@@ -33,9 +39,9 @@ class LocalNotificationsService {
     if (withDoseActions) {
       return NotificationDetails(
         android: AndroidNotificationDetails(
-          'maty_cuidadora_alarm_v3',
-          'Alarmas de Medicamentos (Cuidadora)',
-          channelDescription: 'Alarma interactiva para confirmar o posponer dosis',
+          'maty_cuidadora_despertador_v4',
+          'Despertador de Medicamentos (Cuidadora)',
+          channelDescription: 'Alarma sonora continua para administrar medicamentos',
           importance: Importance.max,
           priority: Priority.max,
           category: AndroidNotificationCategory.alarm,
@@ -45,6 +51,8 @@ class LocalNotificationsService {
           autoCancel: false,
           playSound: true,
           enableVibration: true,
+          vibrationPattern: Int64List.fromList([0, 800, 400, 800, 400, 800]),
+          additionalFlags: Int32List.fromList([4]),
           visibility: NotificationVisibility.public,
           actions: const [
             AndroidNotificationAction(kActionTaken, 'Ya se la di', showsUserInterface: false, cancelNotification: true),
