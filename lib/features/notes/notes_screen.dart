@@ -21,10 +21,7 @@ class _NotesScreenState extends State<NotesScreen> {
   }
 
   Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    setState(() { _loading = true; _error = null; });
     try {
       final res = await widget.dioClient.dio.get<Map<String, dynamic>>('/notes');
       _notes = (res.data?['data'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
@@ -35,35 +32,66 @@ class _NotesScreenState extends State<NotesScreen> {
     }
   }
 
+  void _openAddSheet() {
+    final moodCtrl = TextEditingController();
+    final sleepCtrl = TextEditingController();
+    final contentCtrl = TextEditingController();
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(ctx).viewInsets.bottom + 20),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('Nueva Nota de Evolución', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          TextField(controller: moodCtrl, decoration: const InputDecoration(labelText: 'Ánimo')),
+          TextField(controller: sleepCtrl, decoration: const InputDecoration(labelText: 'Sueño')),
+          TextField(controller: contentCtrl, maxLines: 3, decoration: const InputDecoration(labelText: 'Observación para el médico')),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: () async {
+              await widget.dioClient.dio.post('/notes', data: {
+                'mood': moodCtrl.text, 'sleepQuality': sleepCtrl.text, 'content': contentCtrl.text,
+              });
+              if (ctx.mounted) Navigator.pop(ctx);
+              _load();
+            },
+            child: const Text('Guardar nota'),
+          ),
+        ]),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) return const Center(child: CircularProgressIndicator());
     if (_error != null) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(_error!, style: const TextStyle(color: Color(0xFF475569))),
-            const SizedBox(height: 12),
-            FilledButton(onPressed: _load, child: const Text('Reintentar')),
-          ],
-        ),
-      );
+      return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Text(_error!, style: const TextStyle(color: Color(0xFF475569))),
+        const SizedBox(height: 12),
+        FilledButton(onPressed: _load, child: const Text('Reintentar')),
+      ]));
     }
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: _notes.length,
-      itemBuilder: (context, index) {
-        final n = _notes[index];
-        return Card(
-          color: Colors.white,
-          margin: const EdgeInsets.only(bottom: 10),
-          child: ListTile(
-            title: Text(n['content'] as String),
-            subtitle: Text('Ánimo: ${n['mood'] ?? '—'} • Sueño: ${n['sleepQuality'] ?? '—'}'),
-          ),
-        );
-      },
+    return Scaffold(
+      floatingActionButton: FloatingActionButton(onPressed: _openAddSheet, child: const Icon(Icons.add)),
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: ListView.builder(
+          padding: const EdgeInsets.all(16),
+          itemCount: _notes.length,
+          itemBuilder: (_, index) {
+            final n = _notes[index];
+            return Card(
+              color: Colors.white,
+              margin: const EdgeInsets.only(bottom: 10),
+              child: ListTile(
+                title: Text(n['content'] as String),
+                subtitle: Text('Ánimo: ${n['mood'] ?? '—'} • Sueño: ${n['sleepQuality'] ?? '—'}'),
+              ),
+            );
+          },
+        ),
+      ),
     );
   }
 }
