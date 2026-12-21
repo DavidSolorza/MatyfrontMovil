@@ -1,6 +1,9 @@
+ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../core/bus/data_bus_service.dart';
 import '../../core/network/dio_client.dart';
+import '../abuela_mode/abuela_cubit.dart';
 import '../appointments/appointments_screen.dart';
 import '../daily_reminders/daily_reminders_screen.dart';
 import '../documents/documents_screen.dart';
@@ -19,6 +22,7 @@ class CuidadoraShellScreen extends StatefulWidget {
 class _CuidadoraShellScreenState extends State<CuidadoraShellScreen> {
   int _index = 0;
   late final List<Widget> _screens;
+  StreamSubscription<String>? _busSub;
 
   @override
   void initState() {
@@ -30,6 +34,16 @@ class _CuidadoraShellScreenState extends State<CuidadoraShellScreen> {
       DailyRemindersScreen(dioClient: widget.dioClient),
       NotesScreen(dioClient: widget.dioClient),
     ];
+    context.read<AbuelaCubit>().syncAndScheduleAlarms();
+    _busSub = DataBusService.instance.stream.listen((_) {
+      if (mounted) context.read<AbuelaCubit>().syncAndScheduleAlarms();
+    });
+  }
+
+  @override
+  void dispose() {
+    _busSub?.cancel();
+    super.dispose();
   }
 
   @override

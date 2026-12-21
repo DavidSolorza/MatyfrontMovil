@@ -1,6 +1,8 @@
+import 'dart:convert';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/network/dio_client.dart';
 import '../../core/notifications/local_notifications_service.dart';
+import '../../core/storage/role_storage.dart';
 import 'abuela_models.dart';
 
 class AbuelaCubit extends Cubit<AbuelaSyncState> {
@@ -10,9 +12,7 @@ class AbuelaCubit extends Cubit<AbuelaSyncState> {
   AbuelaCubit(this._dioClient, this._notifications) : super(const AbuelaSyncState(loading: true));
 
   Future<void> syncAndScheduleAlarms() async {
-    if (state.reminders.isEmpty) {
-      emit(const AbuelaSyncState(loading: true));
-    }
+    if (state.reminders.isEmpty) emit(const AbuelaSyncState(loading: true));
     try {
       final response = await _dioClient.dio.get<Map<String, dynamic>>('/sync/abuela');
       final data = response.data?['data'] as Map<String, dynamic>? ?? {};
@@ -20,8 +20,7 @@ class AbuelaCubit extends Cubit<AbuelaSyncState> {
       final schedules = (data['schedules'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
       final daily = (data['dailyReminders'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
       final appts = (data['upcomingAppointments'] as List<dynamic>? ??
-              data['todayAppointments'] as List<dynamic>? ??
-              [])
+              data['todayAppointments'] as List<dynamic>? ?? [])
           .cast<Map<String, dynamic>>();
 
       final items = <AbuelaReminderItem>[
@@ -29,6 +28,9 @@ class AbuelaCubit extends Cubit<AbuelaSyncState> {
               time: (s['timeOfDay'] as String).substring(0, 5),
               title: 'Pastilla: ${s['medicationName']} (${s['dosageText']})',
               subtitle: 'Tomar ${s['doseQuantity']} ${s['unitType']} ahora.',
+              medicationId: s['medicationId'] as String?,
+              scheduleId: s['scheduleId'] as String?,
+              doseQuantity: (s['doseQuantity'] as num?)?.toDouble() ?? 1.0,
             )),
         ...daily.map((d) => AbuelaReminderItem(
               time: (d['timeOfDay'] as String).substring(0, 5),
@@ -43,7 +45,8 @@ class AbuelaCubit extends Cubit<AbuelaSyncState> {
         todayAppointments: appts.map((a) => '${a['title']} — ${a['location'] ?? ''}').toList(),
       ));
 
-      await _scheduleLocalAlarms(items, appts);
+      final role = await RoleStorage().getRole();
+      await _scheduleLocalAlarms(items, appts, isCuidadora: role == AppRole.cuidadora);
     } catch (_) {
       emit(const AbuelaSyncState(error: 'Sin conexión. Se mantienen tus alarmas guardadas.'));
     }
@@ -51,8 +54,9 @@ class AbuelaCubit extends Cubit<AbuelaSyncState> {
 
   Future<void> _scheduleLocalAlarms(
     List<AbuelaReminderItem> items,
-    List<Map<String, dynamic>> appts,
-  ) async {
+    List<Map<String, dynamic>> appts, {
+    required bool isCuidadora,
+  }) async {
     try {
       await _notifications.cancelAll();
       var nextId = 1;
@@ -60,23 +64,26 @@ class AbuelaCubit extends Cubit<AbuelaSyncState> {
         final parts = item.time.split(':');
         final h = int.parse(parts[0]);
         final m = int.parse(parts[1]);
+        final hasMed = isCuidadora && item.medicationId != null && item.scheduleId != null;
+        final payload = hasMed
+            ? jsonEncode({
+                'medicationId': item.medicationId,
+                'scheduleId': item.scheduleId,
+                'doseQuantity': item.doseQuantity ?? 1,
+                'title': item.title,
+                'body': item.subtitle,
+              })
+            : null;
         if (item.reminderDate == null) {
-          await _notifications.scheduleDaily(id: nextId++, title: item.title, body: item.subtitle, hour: h, minute: m);
+          await _notifications.scheduleDaily(
+            id: nextId++, title: item.title, body: item.subtitle, hour: h, minute: m,
+            payload: payload, withDoseActions: hasMed,
+          );
         } else {
           final d = DateTime.tryParse(item.reminderDate!);
           if (d != null) {
-            await _notifications.scheduleOneTime(
-              id: nextId++,
-              title: 'Mañana: ${item.title}',
-              body: '${item.subtitle} (a las ${item.time})',
-              scheduledAt: DateTime(d.year, d.month, d.day - 1, 9, 0),
-            );
-            await _notifications.scheduleOneTime(
-              id: nextId++,
-              title: item.title,
-              body: item.subtitle,
-              scheduledAt: DateTime(d.year, d.month, d.day, h, m),
-            );
+            await _notifications.scheduleOneTime(id: nextId++, title: 'Mañana: ${item.title}', body: '${item.subtitle} (a las ${item.time})', scheduledAt: DateTime(d.year, d.month, d.day - 1, 9, 0));
+            await _notifications.scheduleOneTime(id: nextId++, title: item.title, body: item.subtitle, scheduledAt: DateTime(d.year, d.month, d.day, h, m));
           }
         }
       }

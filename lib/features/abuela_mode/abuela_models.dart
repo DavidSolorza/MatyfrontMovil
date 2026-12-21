@@ -3,12 +3,18 @@ class AbuelaReminderItem {
   final String title;
   final String subtitle;
   final String? reminderDate;
+  final String? medicationId;
+  final String? scheduleId;
+  final double? doseQuantity;
 
   const AbuelaReminderItem({
     required this.time,
     required this.title,
     required this.subtitle,
     this.reminderDate,
+    this.medicationId,
+    this.scheduleId,
+    this.doseQuantity,
   });
 }
 

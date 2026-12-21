@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
+import 'notification_action_handler.dart';
 
 class LocalNotificationsService {
   final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
@@ -9,7 +10,11 @@ class LocalNotificationsService {
   Future<void> init() async {
     tz.initializeTimeZones();
     const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
-    await _plugin.initialize(const InitializationSettings(android: androidSettings));
+    await _plugin.initialize(
+      const InitializationSettings(android: androidSettings),
+      onDidReceiveNotificationResponse: handleNotificationAction,
+      onDidReceiveBackgroundNotificationResponse: onNotificationActionBackground,
+    );
     final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     await android?.requestNotificationsPermission();
     await android?.requestExactAlarmsPermission();
@@ -17,7 +22,7 @@ class LocalNotificationsService {
 
   Future<void> cancelAll() async => _plugin.cancelAll();
 
-  NotificationDetails _buildDetails(String title, String body) {
+  NotificationDetails _buildDetails(String title, String body, {bool withDoseActions = false}) {
     return NotificationDetails(
       android: AndroidNotificationDetails(
         'maty_reminders',
@@ -29,6 +34,12 @@ class LocalNotificationsService {
         enableVibration: true,
         visibility: NotificationVisibility.public,
         styleInformation: BigTextStyleInformation(body, contentTitle: title),
+        actions: withDoseActions
+            ? const [
+                AndroidNotificationAction(kActionTaken, 'Ya se la di', showsUserInterface: false, cancelNotification: true),
+                AndroidNotificationAction(kActionSnooze, 'Posponer 10m', showsUserInterface: false, cancelNotification: true),
+              ]
+            : null,
       ),
     );
   }
@@ -50,11 +61,13 @@ class LocalNotificationsService {
     required String body,
     required int hour,
     required int minute,
+    String? payload,
+    bool withDoseActions = false,
   }) async {
     final now = tz.TZDateTime.now(tz.local);
     var scheduled = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
     if (scheduled.isBefore(now)) scheduled = scheduled.add(const Duration(days: 1));
-    await _scheduleWithFallback(id, title, body, scheduled, DateTimeComponents.time);
+    await _scheduleWithFallback(id, title, body, scheduled, DateTimeComponents.time, payload: payload, withDoseActions: withDoseActions);
   }
 
   Future<void> scheduleOneTime({
@@ -62,10 +75,12 @@ class LocalNotificationsService {
     required String title,
     required String body,
     required DateTime scheduledAt,
+    String? payload,
+    bool withDoseActions = false,
   }) async {
     final target = tz.TZDateTime.from(scheduledAt, tz.local);
     if (target.isBefore(tz.TZDateTime.now(tz.local))) return;
-    await _scheduleWithFallback(id, title, body, target, null);
+    await _scheduleWithFallback(id, title, body, target, null, payload: payload, withDoseActions: withDoseActions);
   }
 
   Future<void> _scheduleWithFallback(
@@ -73,12 +88,15 @@ class LocalNotificationsService {
     String title,
     String body,
     tz.TZDateTime scheduled,
-    DateTimeComponents? matchComponents,
-  ) async {
-    final details = _buildDetails(title, body);
+    DateTimeComponents? matchComponents, {
+    String? payload,
+    bool withDoseActions = false,
+  }) async {
+    final details = _buildDetails(title, body, withDoseActions: withDoseActions);
     try {
       await _plugin.zonedSchedule(
         id, title, body, scheduled, details,
+        payload: payload,
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
         uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
         matchDateTimeComponents: matchComponents,
@@ -86,6 +104,7 @@ class LocalNotificationsService {
     } on PlatformException {
       await _plugin.zonedSchedule(
         id, title, body, scheduled, details,
+        payload: payload,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
         matchDateTimeComponents: matchComponents,
