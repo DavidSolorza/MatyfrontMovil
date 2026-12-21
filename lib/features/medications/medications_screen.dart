@@ -97,9 +97,14 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-          child: Row(children: ['TODOS', 'ROJO', 'AMARILLO', 'VERDE'].map((f) => Padding(
+          child: Row(children: const [
+            ('TODOS', 'Todos'),
+            ('ROJO', 'Rojo (≤3d)'),
+            ('AMARILLO', 'Amarillo (4-7d)'),
+            ('VERDE', 'Verde (+7d)'),
+          ].map((f) => Padding(
             padding: const EdgeInsets.only(right: 8),
-            child: ChoiceChip(label: Text(f), selected: _filter == f, onSelected: (_) => setState(() => _filter = f)),
+            child: ChoiceChip(label: Text(f.$2), selected: _filter == f.$1, onSelected: (_) => setState(() => _filter = f.$1)),
           )).toList()),
         ),
         Expanded(

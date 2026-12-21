@@ -43,9 +43,9 @@ class _NotesScreenState extends State<NotesScreen> {
         padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(ctx).viewInsets.bottom + 20),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const Text('Nueva Nota de Evolución', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-          TextField(controller: moodCtrl, decoration: const InputDecoration(labelText: 'Ánimo')),
-          TextField(controller: sleepCtrl, decoration: const InputDecoration(labelText: 'Sueño')),
-          TextField(controller: contentCtrl, maxLines: 3, decoration: const InputDecoration(labelText: 'Observación para el médico')),
+          TextField(controller: moodCtrl, decoration: const InputDecoration(labelText: '¿Cómo estuvo de ánimo?', hintText: 'Ej. Tranquila, contenta, decaída')),
+          TextField(controller: sleepCtrl, decoration: const InputDecoration(labelText: '¿Cómo durmió anoche?', hintText: 'Ej. 7 horas seguidas, despertó 1 vez')),
+          TextField(controller: contentCtrl, maxLines: 3, decoration: const InputDecoration(labelText: 'Nota para el médico', hintText: 'Ej. Presión 120/80, comió bien, sin mareos')),
           const SizedBox(height: 16),
           FilledButton(
             onPressed: () async {
