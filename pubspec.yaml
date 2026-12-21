@@ -12,6 +12,7 @@ dependencies:
   dio: ^5.7.0
   flutter_bloc: ^8.1.6
   flutter_local_notifications: ^18.0.1
+  image_picker: ^1.1.2
   shared_preferences: ^2.3.3
   timezone: ^0.10.0
   workmanager: 0.8.0
