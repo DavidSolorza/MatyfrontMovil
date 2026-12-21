@@ -23,23 +23,40 @@ class LocalNotificationsService {
   Future<void> cancelAll() async => _plugin.cancelAll();
 
   NotificationDetails _buildDetails(String title, String body, {bool withDoseActions = false}) {
+    if (withDoseActions) {
+      return NotificationDetails(
+        android: AndroidNotificationDetails(
+          'maty_cuidadora_alarm_v2',
+          'Alarmas de Medicamentos (Cuidadora)',
+          channelDescription: 'Alarma interactiva para confirmar o posponer dosis',
+          importance: Importance.max,
+          priority: Priority.max,
+          category: AndroidNotificationCategory.alarm,
+          audioAttributesUsage: AudioAttributesUsage.alarm,
+          fullScreenIntent: true,
+          playSound: true,
+          enableVibration: true,
+          visibility: NotificationVisibility.public,
+          styleInformation: BigTextStyleInformation(body, contentTitle: title),
+          actions: const [
+            AndroidNotificationAction(kActionTaken, 'Ya se la di', showsUserInterface: false, cancelNotification: true),
+            AndroidNotificationAction(kActionSnooze, 'Posponer 10m', showsUserInterface: false, cancelNotification: true),
+          ],
+        ),
+      );
+    }
+
     return NotificationDetails(
       android: AndroidNotificationDetails(
-        'maty_reminders',
+        'maty_abuela_info_v2',
         'Recordatorios de Maty',
-        channelDescription: 'Alarmas de medicamentos, citas y agenda diaria de Maty',
+        channelDescription: 'Recordatorios claros y sencillos para la abuela',
         importance: Importance.max,
         priority: Priority.high,
         playSound: true,
         enableVibration: true,
         visibility: NotificationVisibility.public,
         styleInformation: BigTextStyleInformation(body, contentTitle: title),
-        actions: withDoseActions
-            ? const [
-                AndroidNotificationAction(kActionTaken, 'Ya se la di', showsUserInterface: false, cancelNotification: true),
-                AndroidNotificationAction(kActionSnooze, 'Posponer 10m', showsUserInterface: false, cancelNotification: true),
-              ]
-            : null,
       ),
     );
   }
@@ -48,8 +65,8 @@ class LocalNotificationsService {
     final target = tz.TZDateTime.now(tz.local).add(const Duration(seconds: 5));
     await _scheduleWithFallback(
       9999,
-      'Prueba: Hora de pastilla',
-      'Amoxicilina 500 mg — Toma 1 pastilla ahora.',
+      withDoseActions ? 'Alarma: Hora de pastilla' : 'Recordatorio Maty',
+      withDoseActions ? 'Amoxicilina 500 mg — Toma 1 pastilla ahora.' : 'Recuerda revisar tus medicamentos y agenda de hoy.',
       target,
       null,
       payload: payload,
