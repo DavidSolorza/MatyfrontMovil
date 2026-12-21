@@ -17,13 +17,16 @@ class AbuelaCubit extends Cubit<AbuelaSyncState> {
 
       final schedules = (data['schedules'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
       final daily = (data['dailyReminders'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
-      final appts = (data['todayAppointments'] as List<dynamic>? ?? []).cast<Map<String, dynamic>>();
+      final appts = (data['upcomingAppointments'] as List<dynamic>? ??
+              data['todayAppointments'] as List<dynamic>? ??
+              [])
+          .cast<Map<String, dynamic>>();
 
       final items = <AbuelaReminderItem>[
         ...schedules.map((s) => AbuelaReminderItem(
               time: (s['timeOfDay'] as String).substring(0, 5),
-              title: '${s['medicationName']} (${s['dosageText']})',
-              subtitle: 'Tomar ${s['doseQuantity']} ${s['unitType']}',
+              title: 'Pastilla: ${s['medicationName']} (${s['dosageText']})',
+              subtitle: 'Tomar ${s['doseQuantity']} ${s['unitType']} ahora.',
             )),
         ...daily.map((d) => AbuelaReminderItem(
               time: (d['timeOfDay'] as String).substring(0, 5),
@@ -37,27 +40,48 @@ class AbuelaCubit extends Cubit<AbuelaSyncState> {
         todayAppointments: appts.map((a) => '${a['title']} — ${a['location'] ?? ''}').toList(),
       ));
 
-      await _scheduleLocalAlarms(items);
+      await _scheduleLocalAlarms(items, appts);
     } catch (_) {
       emit(const AbuelaSyncState(error: 'Sin conexión. Se mantienen tus alarmas guardadas.'));
     }
   }
 
-  Future<void> _scheduleLocalAlarms(List<AbuelaReminderItem> items) async {
+  Future<void> _scheduleLocalAlarms(
+    List<AbuelaReminderItem> items,
+    List<Map<String, dynamic>> appts,
+  ) async {
     try {
       await _notifications.cancelAll();
-      for (var i = 0; i < items.length; i++) {
-        final parts = items[i].time.split(':');
+      var nextId = 1;
+      for (final item in items) {
+        final parts = item.time.split(':');
         await _notifications.scheduleDaily(
-          id: i + 1,
-          title: items[i].title,
-          body: items[i].subtitle,
+          id: nextId++,
+          title: item.title,
+          body: item.subtitle,
           hour: int.parse(parts[0]),
           minute: int.parse(parts[1]),
         );
       }
-    } catch (_) {
-      // No bloquear la UI si el sistema restringe alarmas exactas
-    }
+      for (final apt in appts) {
+        final dt = DateTime.tryParse(apt['scheduledAt'] as String? ?? '')?.toLocal();
+        if (dt == null) continue;
+        final hhmm = '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+        final place = (apt['location'] as String? ?? '').isNotEmpty ? ' en ${apt['location']}' : '';
+        final title = apt['title'] as String? ?? 'Recordatorio';
+        await _notifications.scheduleOneTime(
+          id: nextId++,
+          title: 'Mañana tienes: $title',
+          body: 'Será a las $hhmm$place. Prepara tus documentos y fórmulas médicas.',
+          scheduledAt: DateTime(dt.year, dt.month, dt.day - 1, 9, 0),
+        );
+        await _notifications.scheduleOneTime(
+          id: nextId++,
+          title: 'Hoy tienes: $title',
+          body: 'Hora: $hhmm$place. Recuerda llevar tus documentos.',
+          scheduledAt: DateTime(dt.year, dt.month, dt.day, 7, 30),
+        );
+      }
+    } catch (_) {}
   }
 }

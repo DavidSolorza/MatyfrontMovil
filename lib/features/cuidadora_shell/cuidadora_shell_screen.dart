@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/network/dio_client.dart';
 import '../appointments/appointments_screen.dart';
+import '../daily_reminders/daily_reminders_screen.dart';
 import '../documents/documents_screen.dart';
 import '../medications/medications_screen.dart';
 import '../notes/notes_screen.dart';
@@ -24,6 +25,7 @@ class _CuidadoraShellScreenState extends State<CuidadoraShellScreen> {
       MedicationsScreen(dioClient: widget.dioClient),
       DocumentsScreen(dioClient: widget.dioClient),
       AppointmentsScreen(dioClient: widget.dioClient),
+      DailyRemindersScreen(dioClient: widget.dioClient),
       NotesScreen(dioClient: widget.dioClient),
     ];
 
@@ -45,6 +47,7 @@ class _CuidadoraShellScreenState extends State<CuidadoraShellScreen> {
           NavigationDestination(icon: Icon(Icons.medication), label: 'Pastillero'),
           NavigationDestination(icon: Icon(Icons.image), label: 'Fórmulas'),
           NavigationDestination(icon: Icon(Icons.calendar_today), label: 'Citas'),
+          NavigationDestination(icon: Icon(Icons.notifications), label: 'Recordar'),
           NavigationDestination(icon: Icon(Icons.note_alt), label: 'Notas'),
         ],
       ),

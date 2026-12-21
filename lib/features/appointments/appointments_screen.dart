@@ -41,38 +41,50 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
     final titleCtrl = TextEditingController();
     final locationCtrl = TextEditingController();
     String type = 'CITA_MEDICA';
+    DateTime pickedDate = DateTime.now().add(const Duration(days: 1));
+    TimeOfDay pickedTime = const TimeOfDay(hour: 9, minute: 0);
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(ctx).viewInsets.bottom + 20),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text('Nueva Cita o Reclamo', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-          DropdownButtonFormField<String>(
-            initialValue: type,
-            items: const [
-              DropdownMenuItem(value: 'CITA_MEDICA', child: Text('Cita Médica')),
-              DropdownMenuItem(value: 'RECLAMO_MEDICAMENTO', child: Text('Reclamo Farmacia')),
-            ],
-            onChanged: (v) => type = v ?? 'CITA_MEDICA',
-          ),
-          TextField(controller: titleCtrl, decoration: const InputDecoration(labelText: 'Descripción')),
-          TextField(controller: locationCtrl, decoration: const InputDecoration(labelText: 'Lugar')),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: () async {
-              await widget.dioClient.dio.post('/appointments', data: {
-                'type': type,
-                'title': titleCtrl.text,
-                'scheduledAt': DateTime.now().add(const Duration(days: 1)).toIso8601String(),
-                'location': locationCtrl.text,
-              });
-              if (ctx.mounted) Navigator.pop(ctx);
-              _load();
-            },
-            child: const Text('Agendar'),
-          ),
-        ]),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModal) => Padding(
+          padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(ctx).viewInsets.bottom + 20),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('Nueva Cita o Reclamo', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            DropdownButtonFormField<String>(
+              initialValue: type,
+              items: const [
+                DropdownMenuItem(value: 'CITA_MEDICA', child: Text('Cita Médica')),
+                DropdownMenuItem(value: 'RECLAMO_MEDICAMENTO', child: Text('Reclamo Farmacia')),
+              ],
+              onChanged: (v) => type = v ?? 'CITA_MEDICA',
+            ),
+            TextField(controller: titleCtrl, decoration: const InputDecoration(labelText: 'Descripción')),
+            TextField(controller: locationCtrl, decoration: const InputDecoration(labelText: 'Lugar')),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text('Fecha: ${pickedDate.year}-${pickedDate.month.toString().padLeft(2, '0')}-${pickedDate.day.toString().padLeft(2, '0')} ${pickedTime.hour.toString().padLeft(2, '0')}:${pickedTime.minute.toString().padLeft(2, '0')}'),
+              trailing: const Icon(Icons.calendar_month),
+              onTap: () async {
+                final d = await showDatePicker(context: ctx, initialDate: pickedDate, firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 365)));
+                if (d == null || !ctx.mounted) return;
+                final t = await showTimePicker(context: ctx, initialTime: pickedTime);
+                if (t != null) setModal(() { pickedDate = d; pickedTime = t; });
+              },
+            ),
+            FilledButton(
+              onPressed: () async {
+                final dt = DateTime(pickedDate.year, pickedDate.month, pickedDate.day, pickedTime.hour, pickedTime.minute);
+                await widget.dioClient.dio.post('/appointments', data: {
+                  'type': type, 'title': titleCtrl.text, 'scheduledAt': dt.toIso8601String(), 'location': locationCtrl.text,
+                });
+                if (ctx.mounted) Navigator.pop(ctx);
+                _load();
+              },
+              child: const Text('Agendar'),
+            ),
+          ]),
+        ),
       ),
     );
   }
