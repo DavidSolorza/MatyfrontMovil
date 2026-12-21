@@ -1,0 +1,53 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../core/network/dio_client.dart';
+import '../appointments/appointments_screen.dart';
+import '../documents/documents_screen.dart';
+import '../medications/medications_screen.dart';
+import '../notes/notes_screen.dart';
+import '../role_selector/role_cubit.dart';
+
+class CuidadoraShellScreen extends StatefulWidget {
+  final DioClient dioClient;
+  const CuidadoraShellScreen({super.key, required this.dioClient});
+
+  @override
+  State<CuidadoraShellScreen> createState() => _CuidadoraShellScreenState();
+}
+
+class _CuidadoraShellScreenState extends State<CuidadoraShellScreen> {
+  int _index = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final screens = [
+      MedicationsScreen(dioClient: widget.dioClient),
+      DocumentsScreen(dioClient: widget.dioClient),
+      AppointmentsScreen(dioClient: widget.dioClient),
+      NotesScreen(dioClient: widget.dioClient),
+    ];
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('MonitoreoMaty — Cuidadora'),
+        actions: [
+          TextButton(
+            onPressed: () => context.read<RoleCubit>().resetRole(),
+            child: const Text('Cambiar rol'),
+          ),
+        ],
+      ),
+      body: screens[_index],
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _index,
+        onDestinationSelected: (i) => setState(() => _index = i),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.medication), label: 'Pastillero'),
+          NavigationDestination(icon: Icon(Icons.image), label: 'Fórmulas'),
+          NavigationDestination(icon: Icon(Icons.calendar_today), label: 'Citas'),
+          NavigationDestination(icon: Icon(Icons.note_alt), label: 'Notas'),
+        ],
+      ),
+    );
+  }
+}
