@@ -44,14 +44,16 @@ class LocalNotificationsService {
     );
   }
 
-  Future<void> scheduleTestIn5Seconds() async {
+  Future<void> scheduleTestIn5Seconds({bool withDoseActions = false, String? payload}) async {
     final target = tz.TZDateTime.now(tz.local).add(const Duration(seconds: 5));
     await _scheduleWithFallback(
       9999,
-      'Prueba de Recordatorio Maty',
-      'Si ves esto con la pantalla bloqueada o en otra app, las notificaciones funcionan perfecto.',
+      'Prueba: Hora de pastilla',
+      'Amoxicilina 500 mg — Toma 1 pastilla ahora.',
       target,
       null,
+      payload: payload,
+      withDoseActions: withDoseActions,
     );
   }
 

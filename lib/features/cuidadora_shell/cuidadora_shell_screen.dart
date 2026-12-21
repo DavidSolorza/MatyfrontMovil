@@ -1,8 +1,10 @@
  import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/bus/data_bus_service.dart';
 import '../../core/network/dio_client.dart';
+import '../../core/notifications/local_notifications_service.dart';
 import '../abuela_mode/abuela_cubit.dart';
 import '../appointments/appointments_screen.dart';
 import '../daily_reminders/daily_reminders_screen.dart';
@@ -52,6 +54,28 @@ class _CuidadoraShellScreenState extends State<CuidadoraShellScreen> {
       appBar: AppBar(
         title: const Text('monitoreoMaty — Cuidadora'),
         actions: [
+          IconButton(
+            tooltip: 'Probar notificación en 5s',
+            icon: const Icon(Icons.notifications_active_outlined),
+            onPressed: () async {
+              final meds = context.read<AbuelaCubit>().state.reminders.where((r) => r.medicationId != null).toList();
+              final payload = meds.isNotEmpty
+                  ? jsonEncode({
+                      'medicationId': meds.first.medicationId,
+                      'scheduleId': meds.first.scheduleId,
+                      'doseQuantity': meds.first.doseQuantity ?? 1,
+                      'title': meds.first.title,
+                      'body': meds.first.subtitle,
+                    })
+                  : null;
+              await LocalNotificationsService().scheduleTestIn5Seconds(withDoseActions: true, payload: payload);
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Bloquea el teléfono: sonará en 5s con los botones Ya se la di / Posponer 10m.')),
+                );
+              }
+            },
+          ),
           TextButton(
             onPressed: () => context.read<RoleCubit>().resetRole(),
             child: const Text('Cambiar rol'),
