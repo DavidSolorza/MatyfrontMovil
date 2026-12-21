@@ -46,21 +46,27 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModal) => Padding(
-          padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(ctx).viewInsets.bottom + 20),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('Nueva Cita o Reclamo', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            DropdownButtonFormField<String>(
-              initialValue: type,
-              items: const [
-                DropdownMenuItem(value: 'CITA_MEDICA', child: Text('Cita Médica')),
-                DropdownMenuItem(value: 'RECLAMO_MEDICAMENTO', child: Text('Reclamo Farmacia')),
-              ],
-              onChanged: (v) => type = v ?? 'CITA_MEDICA',
-            ),
-            TextField(controller: titleCtrl, decoration: const InputDecoration(labelText: 'Descripción')),
-            TextField(controller: locationCtrl, decoration: const InputDecoration(labelText: 'Lugar')),
+          padding: EdgeInsets.fromLTRB(20, 24, 20, MediaQuery.of(ctx).viewInsets.bottom + 24),
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const Text('Nueva Cita o Reclamo', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String>(
+                initialValue: type,
+                items: const [
+                  DropdownMenuItem(value: 'CITA_MEDICA', child: Text('Cita Médica')),
+                  DropdownMenuItem(value: 'RECLAMO_MEDICAMENTO', child: Text('Reclamo Farmacia')),
+                ],
+                onChanged: (v) => type = v ?? 'CITA_MEDICA',
+              ),
+              const SizedBox(height: 12),
+              TextField(controller: titleCtrl, decoration: const InputDecoration(labelText: 'Descripción')),
+              const SizedBox(height: 12),
+              TextField(controller: locationCtrl, decoration: const InputDecoration(labelText: 'Lugar')),
+              const SizedBox(height: 8),
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text('Fecha: ${pickedDate.year}-${pickedDate.month.toString().padLeft(2, '0')}-${pickedDate.day.toString().padLeft(2, '0')} ${pickedTime.hour.toString().padLeft(2, '0')}:${pickedTime.minute.toString().padLeft(2, '0')}'),
@@ -84,6 +90,7 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
               child: const Text('Agendar'),
             ),
           ]),
+          ),
         ),
       ),
     );

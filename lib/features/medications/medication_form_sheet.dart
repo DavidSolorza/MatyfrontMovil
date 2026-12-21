@@ -24,16 +24,20 @@ Future<void> showMedicationFormSheet(
   await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setModal) {
         final times = computeScheduleTimes(firstTime, everyHours);
         return Padding(
-          padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(ctx).viewInsets.bottom + 20),
+          padding: EdgeInsets.fromLTRB(20, 24, 20, MediaQuery.of(ctx).viewInsets.bottom + 24),
           child: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const Text('Nuevo Medicamento y Horarios', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              const Text('Nuevo Medicamento y Horarios', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 16),
               TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Nombre (ej. Amoxicilina)')),
+              const SizedBox(height: 12),
               TextField(controller: doseCtrl, decoration: const InputDecoration(labelText: 'Dosis (ej. 500 mg)')),
+              const SizedBox(height: 12),
               TextField(controller: stockCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Cantidad total de pastas')),
               const SizedBox(height: 12),
               DropdownButtonFormField<int>(

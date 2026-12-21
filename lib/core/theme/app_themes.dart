@@ -18,6 +18,19 @@ class AppThemes {
           foregroundColor: Color(0xFF0F172A),
           elevation: 0,
         ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: canvasLight,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+          ),
+        ),
       );
 
   static ThemeData get themeAbuela => ThemeData(

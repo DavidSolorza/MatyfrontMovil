@@ -40,13 +40,18 @@ class _DailyRemindersScreenState extends State<DailyRemindersScreen> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) => Padding(
-          padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(ctx).viewInsets.bottom + 20),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('Nuevo Recordatorio', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            TextField(controller: titleCtrl, decoration: const InputDecoration(labelText: 'Título (ej. Agenda de vida)')),
-            TextField(controller: msgCtrl, decoration: const InputDecoration(labelText: 'Qué debe hacer')),
+          padding: EdgeInsets.fromLTRB(20, 24, 20, MediaQuery.of(ctx).viewInsets.bottom + 24),
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const Text('Nuevo Recordatorio', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 16),
+              TextField(controller: titleCtrl, decoration: const InputDecoration(labelText: 'Título (ej. Agenda de vida)')),
+              const SizedBox(height: 12),
+              TextField(controller: msgCtrl, maxLines: 3, decoration: const InputDecoration(labelText: 'Qué debe hacer')),
+              const SizedBox(height: 8),
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text('Hora: ${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}'),
@@ -85,6 +90,7 @@ class _DailyRemindersScreenState extends State<DailyRemindersScreen> {
               child: const Text('Guardar recordatorio'),
             ),
           ]),
+          ),
         ),
       ),
     );

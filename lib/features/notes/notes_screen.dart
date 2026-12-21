@@ -39,25 +39,31 @@ class _NotesScreenState extends State<NotesScreen> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(ctx).viewInsets.bottom + 20),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text('Nueva Nota de Evolución', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-          TextField(controller: moodCtrl, decoration: const InputDecoration(labelText: '¿Cómo estuvo de ánimo?', hintText: 'Ej. Tranquila, contenta, decaída')),
-          TextField(controller: sleepCtrl, decoration: const InputDecoration(labelText: '¿Cómo durmió anoche?', hintText: 'Ej. 7 horas seguidas, despertó 1 vez')),
-          TextField(controller: contentCtrl, maxLines: 3, decoration: const InputDecoration(labelText: 'Nota para el médico', hintText: 'Ej. Presión 120/80, comió bien, sin mareos')),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: () async {
-              await widget.dioClient.dio.post('/notes', data: {
-                'mood': moodCtrl.text, 'sleepQuality': sleepCtrl.text, 'content': contentCtrl.text,
-              });
-              if (ctx.mounted) Navigator.pop(ctx);
-              _load();
-            },
-            child: const Text('Guardar nota'),
-          ),
-        ]),
+        padding: EdgeInsets.fromLTRB(20, 24, 20, MediaQuery.of(ctx).viewInsets.bottom + 24),
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Text('Nueva Nota de Evolución', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 16),
+            TextField(controller: moodCtrl, decoration: const InputDecoration(labelText: '¿Cómo estuvo de ánimo?', hintText: 'Ej. Tranquila, contenta, decaída')),
+            const SizedBox(height: 12),
+            TextField(controller: sleepCtrl, decoration: const InputDecoration(labelText: '¿Cómo durmió anoche?', hintText: 'Ej. 7 horas seguidas, despertó 1 vez')),
+            const SizedBox(height: 12),
+            TextField(controller: contentCtrl, maxLines: 4, decoration: const InputDecoration(labelText: 'Nota para el médico', hintText: 'Ej. Presión 120/80, comió bien, sin mareos')),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: () async {
+                await widget.dioClient.dio.post('/notes', data: {
+                  'mood': moodCtrl.text, 'sleepQuality': sleepCtrl.text, 'content': contentCtrl.text,
+                });
+                if (ctx.mounted) Navigator.pop(ctx);
+                _load();
+              },
+              child: const Text('Guardar nota'),
+            ),
+          ]),
+        ),
       ),
     );
   }
