@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/network/dio_client.dart';
+import 'medication_form_sheet.dart';
 
 class MedicationsScreen extends StatefulWidget {
   final DioClient dioClient;
@@ -47,37 +48,6 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
     }
   }
 
-  void _openAddSheet() {
-    final nameCtrl = TextEditingController();
-    final doseCtrl = TextEditingController();
-    final stockCtrl = TextEditingController(text: '30');
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(ctx).viewInsets.bottom + 20),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text('Nuevo Medicamento', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-          TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Nombre')),
-          TextField(controller: doseCtrl, decoration: const InputDecoration(labelText: 'Dosis (ej. 50 mg)')),
-          TextField(controller: stockCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Stock inicial')),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: () async {
-              await widget.dioClient.dio.post('/medications', data: {
-                'name': nameCtrl.text, 'dosageText': doseCtrl.text,
-                'stockCurrent': int.tryParse(stockCtrl.text) ?? 30, 'stockMinAlert': 5, 'unitType': 'tabletas',
-              });
-              if (ctx.mounted) Navigator.pop(ctx);
-              _load();
-            },
-            child: const Text('Guardar'),
-          ),
-        ]),
-      ),
-    );
-  }
-
   Color _badgeColor(String s) => s == 'ROJO' ? const Color(0xFFFEE2E2) : (s == 'AMARILLO' ? const Color(0xFFFEF3C7) : const Color(0xFFDCFCE7));
 
   @override
@@ -92,7 +62,10 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
     }
     final visible = _meds.where((m) => _filter == 'TODOS' || m['trafficLight'] == _filter).toList();
     return Scaffold(
-      floatingActionButton: FloatingActionButton(onPressed: _openAddSheet, child: const Icon(Icons.add)),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => showMedicationFormSheet(context, widget.dioClient, _load),
+        child: const Icon(Icons.add),
+      ),
       body: Column(children: [
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
