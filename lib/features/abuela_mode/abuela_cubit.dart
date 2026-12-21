@@ -32,6 +32,19 @@ class AbuelaCubit extends Cubit<AbuelaSyncState> {
             )),
       ]..sort((a, b) => a.time.compareTo(b.time));
 
+      emit(AbuelaSyncState(
+        reminders: items,
+        todayAppointments: appts.map((a) => '${a['title']} — ${a['location'] ?? ''}').toList(),
+      ));
+
+      await _scheduleLocalAlarms(items);
+    } catch (_) {
+      emit(const AbuelaSyncState(error: 'Sin conexión. Se mantienen tus alarmas guardadas.'));
+    }
+  }
+
+  Future<void> _scheduleLocalAlarms(List<AbuelaReminderItem> items) async {
+    try {
       await _notifications.cancelAll();
       for (var i = 0; i < items.length; i++) {
         final parts = items[i].time.split(':');
@@ -43,13 +56,8 @@ class AbuelaCubit extends Cubit<AbuelaSyncState> {
           minute: int.parse(parts[1]),
         );
       }
-
-      emit(AbuelaSyncState(
-        reminders: items,
-        todayAppointments: appts.map((a) => '${a['title']} — ${a['location'] ?? ''}').toList(),
-      ));
-    } catch (e) {
-      emit(AbuelaSyncState(error: 'Sin conexión. Se mantienen tus alarmas guardadas.'));
+    } catch (_) {
+      // No bloquear la UI si el sistema restringe alarmas exactas
     }
   }
 }
