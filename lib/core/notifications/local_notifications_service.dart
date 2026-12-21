@@ -16,6 +16,7 @@ class LocalNotificationsService {
   Future<void> init() async {
     if (_initialized) return;
     tz.initializeTimeZones();
+    _configureLocalTimezone();
     const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
     await _plugin.initialize(
       const InitializationSettings(android: androidSettings),
@@ -31,6 +32,16 @@ class LocalNotificationsService {
       Future.delayed(const Duration(milliseconds: 500), () => openAlarmScreenFromPayload(payload));
     }
     _initialized = true;
+  }
+
+  void _configureLocalTimezone() {
+    final offsetMs = DateTime.now().timeZoneOffset.inMilliseconds;
+    for (final loc in tz.timeZoneDatabase.locations.values) {
+      if (loc.currentTimeZone.offset == offsetMs) {
+        tz.setLocalLocation(loc);
+        return;
+      }
+    }
   }
 
   Future<void> cancelAll() async => _plugin.cancelAll();
