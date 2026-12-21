@@ -5,9 +5,15 @@ import 'package:timezone/timezone.dart' as tz;
 import 'notification_action_handler.dart';
 
 class LocalNotificationsService {
+  LocalNotificationsService._();
+  static final LocalNotificationsService instance = LocalNotificationsService._();
+  factory LocalNotificationsService() => instance;
+
   final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
+  bool _initialized = false;
 
   Future<void> init() async {
+    if (_initialized) return;
     tz.initializeTimeZones();
     const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
     await _plugin.initialize(
@@ -18,6 +24,7 @@ class LocalNotificationsService {
     final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     await android?.requestNotificationsPermission();
     await android?.requestExactAlarmsPermission();
+    _initialized = true;
   }
 
   Future<void> cancelAll() async => _plugin.cancelAll();
@@ -26,7 +33,7 @@ class LocalNotificationsService {
     if (withDoseActions) {
       return NotificationDetails(
         android: AndroidNotificationDetails(
-          'maty_cuidadora_alarm_v2',
+          'maty_cuidadora_alarm_v3',
           'Alarmas de Medicamentos (Cuidadora)',
           channelDescription: 'Alarma interactiva para confirmar o posponer dosis',
           importance: Importance.max,
@@ -34,10 +41,11 @@ class LocalNotificationsService {
           category: AndroidNotificationCategory.alarm,
           audioAttributesUsage: AudioAttributesUsage.alarm,
           fullScreenIntent: true,
+          ongoing: true,
+          autoCancel: false,
           playSound: true,
           enableVibration: true,
           visibility: NotificationVisibility.public,
-          styleInformation: BigTextStyleInformation(body, contentTitle: title),
           actions: const [
             AndroidNotificationAction(kActionTaken, 'Ya se la di', showsUserInterface: false, cancelNotification: true),
             AndroidNotificationAction(kActionSnooze, 'Posponer 10m', showsUserInterface: false, cancelNotification: true),
@@ -62,6 +70,7 @@ class LocalNotificationsService {
   }
 
   Future<void> scheduleTestIn5Seconds({bool withDoseActions = false, String? payload}) async {
+    await init();
     final target = tz.TZDateTime.now(tz.local).add(const Duration(seconds: 5));
     await _scheduleWithFallback(
       9999,
@@ -83,6 +92,7 @@ class LocalNotificationsService {
     String? payload,
     bool withDoseActions = false,
   }) async {
+    await init();
     final now = tz.TZDateTime.now(tz.local);
     var scheduled = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
     if (scheduled.isBefore(now)) scheduled = scheduled.add(const Duration(days: 1));
@@ -97,6 +107,7 @@ class LocalNotificationsService {
     String? payload,
     bool withDoseActions = false,
   }) async {
+    await init();
     final target = tz.TZDateTime.from(scheduledAt, tz.local);
     if (target.isBefore(tz.TZDateTime.now(tz.local))) return;
     await _scheduleWithFallback(id, title, body, target, null, payload: payload, withDoseActions: withDoseActions);
@@ -112,11 +123,12 @@ class LocalNotificationsService {
     bool withDoseActions = false,
   }) async {
     final details = _buildDetails(title, body, withDoseActions: withDoseActions);
+    final mode = withDoseActions ? AndroidScheduleMode.alarmClock : AndroidScheduleMode.exactAllowWhileIdle;
     try {
       await _plugin.zonedSchedule(
         id, title, body, scheduled, details,
         payload: payload,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        androidScheduleMode: mode,
         uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
         matchDateTimeComponents: matchComponents,
       );
