@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../core/notifications/local_notifications_service.dart';
 import '../role_selector/role_cubit.dart';
 import 'abuela_cubit.dart';
 import 'abuela_models.dart';
@@ -13,6 +14,18 @@ class AbuelaHomeScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Mis Recordatorios de Hoy', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
         actions: [
+          IconButton(
+            tooltip: 'Probar notificación en 5s',
+            icon: const Icon(Icons.notifications_active_outlined),
+            onPressed: () async {
+              await LocalNotificationsService().scheduleTestIn5Seconds();
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Bloquea el teléfono o cambia de app: sonará en 5 segundos.')),
+                );
+              }
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: () => context.read<AbuelaCubit>().syncAndScheduleAlarms(),

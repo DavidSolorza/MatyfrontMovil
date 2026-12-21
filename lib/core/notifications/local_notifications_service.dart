@@ -12,6 +12,7 @@ class LocalNotificationsService {
     await _plugin.initialize(const InitializationSettings(android: androidSettings));
     final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     await android?.requestNotificationsPermission();
+    await android?.requestExactAlarmsPermission();
   }
 
   Future<void> cancelAll() async => _plugin.cancelAll();
@@ -21,10 +22,25 @@ class LocalNotificationsService {
       android: AndroidNotificationDetails(
         'maty_reminders',
         'Recordatorios de Maty',
+        channelDescription: 'Alarmas de medicamentos, citas y agenda diaria de Maty',
         importance: Importance.max,
         priority: Priority.high,
+        playSound: true,
+        enableVibration: true,
+        visibility: NotificationVisibility.public,
         styleInformation: BigTextStyleInformation(body, contentTitle: title),
       ),
+    );
+  }
+
+  Future<void> scheduleTestIn5Seconds() async {
+    final target = tz.TZDateTime.now(tz.local).add(const Duration(seconds: 5));
+    await _scheduleWithFallback(
+      9999,
+      'Prueba de Recordatorio Maty',
+      'Si ves esto con la pantalla bloqueada o en otra app, las notificaciones funcionan perfecto.',
+      target,
+      null,
     );
   }
 
