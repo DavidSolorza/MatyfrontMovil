@@ -36,6 +36,7 @@ class _DailyRemindersScreenState extends State<DailyRemindersScreen> {
     final titleCtrl = TextEditingController();
     final msgCtrl = TextEditingController();
     TimeOfDay time = const TimeOfDay(hour: 19, minute: 0);
+    DateTime? specificDate;
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -43,7 +44,7 @@ class _DailyRemindersScreenState extends State<DailyRemindersScreen> {
         builder: (ctx, setModalState) => Padding(
           padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(ctx).viewInsets.bottom + 20),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('Nuevo Recordatorio Diario', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const Text('Nuevo Recordatorio', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             TextField(controller: titleCtrl, decoration: const InputDecoration(labelText: 'Título (ej. Agenda de vida)')),
             TextField(controller: msgCtrl, decoration: const InputDecoration(labelText: 'Qué debe hacer')),
             ListTile(
@@ -55,12 +56,28 @@ class _DailyRemindersScreenState extends State<DailyRemindersScreen> {
                 if (picked != null) setModalState(() => time = picked);
               },
             ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(specificDate == null
+                  ? 'Frecuencia: Todos los días'
+                  : 'Fecha: ${specificDate!.year}-${specificDate!.month.toString().padLeft(2, '0')}-${specificDate!.day.toString().padLeft(2, '0')}'),
+              trailing: specificDate == null
+                  ? const Icon(Icons.calendar_today)
+                  : IconButton(icon: const Icon(Icons.clear), onPressed: () => setModalState(() => specificDate = null)),
+              onTap: () async {
+                final d = await showDatePicker(context: ctx, initialDate: DateTime.now(), firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 365)));
+                if (d != null) setModalState(() => specificDate = d);
+              },
+            ),
             const SizedBox(height: 12),
             FilledButton(
               onPressed: () async {
                 final hhmm = '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+                final dateStr = specificDate == null
+                    ? null
+                    : '${specificDate!.year}-${specificDate!.month.toString().padLeft(2, '0')}-${specificDate!.day.toString().padLeft(2, '0')}';
                 await widget.dioClient.dio.post('/daily-reminders', data: {
-                  'title': titleCtrl.text, 'message': msgCtrl.text, 'timeOfDay': hhmm,
+                  'title': titleCtrl.text, 'message': msgCtrl.text, 'timeOfDay': hhmm, 'reminderDate': dateStr,
                 });
                 if (ctx.mounted) Navigator.pop(ctx);
                 _load();
@@ -92,13 +109,15 @@ class _DailyRemindersScreenState extends State<DailyRemindersScreen> {
           itemCount: _items.length,
           itemBuilder: (_, index) {
             final r = _items[index];
+            final rDate = r['reminderDate'] as String?;
             return Card(
               color: Colors.white,
               margin: const EdgeInsets.only(bottom: 10),
               child: ListTile(
                 leading: const CircleAvatar(child: Icon(Icons.notifications_active)),
                 title: Text('${(r['timeOfDay'] as String).substring(0, 5)} — ${r['title']}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: Text(r['message'] as String),
+                subtitle: Text('${r['message']}\n${rDate ?? 'Todos los días'}'),
+                isThreeLine: true,
               ),
             );
           },

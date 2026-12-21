@@ -2,11 +2,13 @@ class AbuelaReminderItem {
   final String time;
   final String title;
   final String subtitle;
+  final String? reminderDate;
 
   const AbuelaReminderItem({
     required this.time,
     required this.title,
     required this.subtitle,
+    this.reminderDate,
   });
 }
 

@@ -32,6 +32,7 @@ class AbuelaCubit extends Cubit<AbuelaSyncState> {
               time: (d['timeOfDay'] as String).substring(0, 5),
               title: d['title'] as String,
               subtitle: d['message'] as String,
+              reminderDate: d['reminderDate'] as String?,
             )),
       ]..sort((a, b) => a.time.compareTo(b.time));
 
@@ -55,13 +56,27 @@ class AbuelaCubit extends Cubit<AbuelaSyncState> {
       var nextId = 1;
       for (final item in items) {
         final parts = item.time.split(':');
-        await _notifications.scheduleDaily(
-          id: nextId++,
-          title: item.title,
-          body: item.subtitle,
-          hour: int.parse(parts[0]),
-          minute: int.parse(parts[1]),
-        );
+        final h = int.parse(parts[0]);
+        final m = int.parse(parts[1]);
+        if (item.reminderDate == null) {
+          await _notifications.scheduleDaily(id: nextId++, title: item.title, body: item.subtitle, hour: h, minute: m);
+        } else {
+          final d = DateTime.tryParse(item.reminderDate!);
+          if (d != null) {
+            await _notifications.scheduleOneTime(
+              id: nextId++,
+              title: 'Mañana: ${item.title}',
+              body: '${item.subtitle} (a las ${item.time})',
+              scheduledAt: DateTime(d.year, d.month, d.day - 1, 9, 0),
+            );
+            await _notifications.scheduleOneTime(
+              id: nextId++,
+              title: item.title,
+              body: item.subtitle,
+              scheduledAt: DateTime(d.year, d.month, d.day, h, m),
+            );
+          }
+        }
       }
       for (final apt in appts) {
         final dt = DateTime.tryParse(apt['scheduledAt'] as String? ?? '')?.toLocal();
@@ -69,18 +84,8 @@ class AbuelaCubit extends Cubit<AbuelaSyncState> {
         final hhmm = '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
         final place = (apt['location'] as String? ?? '').isNotEmpty ? ' en ${apt['location']}' : '';
         final title = apt['title'] as String? ?? 'Recordatorio';
-        await _notifications.scheduleOneTime(
-          id: nextId++,
-          title: 'Mañana tienes: $title',
-          body: 'Será a las $hhmm$place. Prepara tus documentos y fórmulas médicas.',
-          scheduledAt: DateTime(dt.year, dt.month, dt.day - 1, 9, 0),
-        );
-        await _notifications.scheduleOneTime(
-          id: nextId++,
-          title: 'Hoy tienes: $title',
-          body: 'Hora: $hhmm$place. Recuerda llevar tus documentos.',
-          scheduledAt: DateTime(dt.year, dt.month, dt.day, 7, 30),
-        );
+        await _notifications.scheduleOneTime(id: nextId++, title: 'Mañana tienes: $title', body: 'Será a las $hhmm$place. Prepara tus documentos y fórmulas.', scheduledAt: DateTime(dt.year, dt.month, dt.day - 1, 9, 0));
+        await _notifications.scheduleOneTime(id: nextId++, title: 'Hoy tienes: $title', body: 'Hora: $hhmm$place. Recuerda llevar tus documentos.', scheduledAt: DateTime(dt.year, dt.month, dt.day, 7, 30));
       }
     } catch (_) {}
   }
